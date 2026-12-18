@@ -1,0 +1,7 @@
+digraph G {
+ graph [rankdir=LR,bgcolor=white,label="Use cases and actors",labelloc=t,fontsize=18,fontname="DejaVu Sans"];
+ node [fontname="DejaVu Sans",style=filled,fillcolor="#eaf1fa"];edge[fontname="DejaVu Sans",fontsize=10,dir=none];
+ user [shape=box,label="Client user"]; op [shape=box,label="Operator / examiner"]; w [shape=box,label="Remote worker"];
+ subgraph cluster_system { label="Job runner";color="#7896bc";node[shape=ellipse];submit[label="Submit"];status[label="Status"];cancel[label="Cancel"];fetch[label="Fetch bytes"];dispatch[label="Register K / dispatch"];execute[label="Execute + enforce limits"];recover[label="Crash recovery"];shutdown[label="Clean shutdown"];verify[label="Inspect PID, zombies, FD, logs"]; }
+ user->submit;user->status;user->cancel;user->fetch;w->dispatch;w->execute;op->recover;op->shutdown;op->verify;dispatch->execute[style=dashed];cancel->execute[style=dashed];
+}

@@ -1,0 +1,7 @@
+digraph G {
+ graph[rankdir=TB,bgcolor=white,label="Durability and crash recovery",labelloc=t,fontsize=18,fontname="DejaVu Sans"];
+ node[shape=box,style="rounded,filled",fillcolor="#eaf1fa",fontname="DejaVu Sans"];edge[fontname="DejaVu Sans",fontsize=10];
+ subgraph cluster_write{label="Normal commit";a[label="SUBMIT or terminal result"];b[label="If terminal: save + fsync output"];c[label="journal_append + fsync"];d[label="apply state under mutex"];e[label="Reply / ACK"];a->b->c->d->e;}
+ subgraph cluster_replay{label="Restart after kill -9";f[label="journal_open trims torn tail"];g[label="Read complete lines\napply only, no repeated append"];h[label="max ID + 1"];j[shape=diamond,label="State?"];q[label="QUEUED\nkeep"];r[label="RUNNING\ncommit QUEUED"];t[label="Terminal\nkeep state/output"];l[label="Listen; fresh worker registers"];f->g->h->j;j->q;j->r;j->t;q->l;r->l;t->l;}
+ c->f[style=dashed,label="crash anytime",color="#c45a30"];d->f[style=dashed,color="#c45a30"];e->f[style=dashed,color="#c45a30"];
+}

@@ -1,0 +1,7 @@
+digraph G {
+ graph [rankdir=TB,bgcolor=white,label="Module dependencies | implemented source layout",labelloc=t,fontsize=18,fontname="DejaVu Sans"];
+ node [shape=box,style="rounded,filled",fillcolor="#edf3fa",fontname="DejaVu Sans"];edge [fontname="DejaVu Sans",fontsize=10];
+ client [label="client.c\nCLI / exit codes"]; server [label="server.c\nlistener + sessions"]; worker [label="worker.c\nslot loop"];protocol [label="protocol.c\nmessage validation"];common [label="common.c\nTCP I/O / parsing / time"];jobs [label="jobs.c\ntable + commit/apply/replay"];scheduler [label="scheduler.c\nchoose_next_locked"];storage [label="storage.c\nresult files"];runner [label="worker_job.c\nrun_job / kill / reap"];journal [label="journal.h\nunchanged",fillcolor="#fff1d6"];net [label="net.h\nprovided reference",fillcolor="#fff1d6"];
+ {rank=same;client;server;worker;}
+ client->protocol;server->protocol;worker->protocol;protocol->common;common->net[style=dashed];server->jobs;server->scheduler;server->storage;scheduler->jobs;jobs->journal;jobs->storage;worker->runner;runner->common;
+}

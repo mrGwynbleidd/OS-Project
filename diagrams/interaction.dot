@@ -1,0 +1,17 @@
+digraph G {
+ graph[rankdir=TB,bgcolor=white,label="Communication | one successful job",labelloc=t,fontsize=18,fontname="DejaVu Sans"];
+ node[shape=box,style="rounded,filled",fillcolor="#eaf1fa",fontname="DejaVu Sans"];edge[fontname="DejaVu Sans",fontsize=10];
+ a[label="1  Client → Server\nSUBMIT 10 0 echo hello"];
+ b[label="2  Server → Disk\nappend+fsync SUBMIT T6-1"];
+ c[label="3  Server → Client\nOK T6-1"];
+ d[label="4  Worker → Server\nPOLL"];
+ e[label="5  Server → Disk then Worker\nSTATE T6-1 RUNNING (commit)\nRUN T6-1 10 0 echo hello"];
+ f[label="6  Worker → child process group\nfork / dup2 / exec / waitpid"];
+ g[label="7  Worker → Server\nREPORT_BEGIN, REPORT_DATA, REPORT_END"];
+ h[label="8  Server → Disk\nwrite/fsync output; journal DONE 0"];
+ i[label="9  Server → Worker\nOK (slot released)"];
+ j[label="10  Client → Server\nFETCH T6-1"];
+ k[label="11  Server → Client\nDATA 6 + bytes hello\\n"];
+ a->b->c->d->e->f->g->h->i->j->k;
+ b [fillcolor="#fff1da"]; e [fillcolor="#fff1da"]; h [fillcolor="#fff1da"];
+}

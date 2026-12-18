@@ -1,0 +1,6 @@
+digraph G {
+ graph [rankdir=TB,bgcolor=white,label="Job state machine | terminal states immutable",labelloc=t,fontsize=18,fontname="DejaVu Sans"];
+ node [shape=box,style="rounded,filled",fontname="DejaVu Sans",fillcolor="#eaf1fa"];edge[fontname="DejaVu Sans",fontsize=10];
+ start[shape=point,label=""];q[label="QUEUED"];r[label="RUNNING"];d[label="DONE n",fillcolor="#d7f2df",peripheries=2];k[label="KILLED\nTIMEOUT | SIGNAL n",fillcolor="#ffe4d8",peripheries=2];c[label="CANCELLED",fillcolor="#ffe9bd",peripheries=2];
+ start->q[label="durable SUBMIT"];q->r[label="reserve + journal"];r->d[label="reaped; exit code"];r->k[label="reaped; signal + reason"];r->c[label="confirmed cancel + reap"];q->c[label="cancel queued"];r->q[label="restart / worker loss",color="#c45a30",constraint=false];{rank=same;d;k;c;}
+}

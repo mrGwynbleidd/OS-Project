@@ -1,0 +1,8 @@
+digraph G {
+ graph [rankdir=TB,bgcolor=white,label="Team 6 | Deployment and data flow",labelloc=t,fontsize=20,fontname="DejaVu Sans"];
+ node [shape=box,style="rounded,filled",fillcolor="#eaf1fa",color="#395c92",fontname="DejaVu Sans"];
+ edge [fontname="DejaVu Sans",fontsize=10,color="#48627b"];
+ subgraph cluster_s {label="Ubuntu machine / VM A";color="#7a96b5";client[label="client (one request)"]; server[label="server :5000\nmain listener + pthread/session"]; table[label="Job table + scheduler\nmutex / condition variable"]; journal[label="jobs.log\nappend + fsync",shape=cylinder,fillcolor="#fff2db"]; output[label="out/T6-n.out\nexact captured bytes",shape=cylinder,fillcolor="#fff2db"];server->table;table->journal[label="commit before apply"];server->output[label="store / fetch"];}
+ subgraph cluster_w {label="Ubuntu machine / VM B";color="#7a96b5";worker[label="worker\nK slots + event loop\nLinux child subreaper\nreaps adopted descendants"];job[label="/bin/sh -c command\nchild process group"];file[label="Temporary output FD\nstdout + stderr",shape=cylinder,fillcolor="#fff2db"];worker->job[label="fork / exec / kill / waitpid"];job->file[label="dup2"];file->worker[label="read chunks"];}
+ client->server[dir=both,label="TCP: submit/status/cancel/fetch"];worker->server[dir=both,label="TCP: worker session"];
+}

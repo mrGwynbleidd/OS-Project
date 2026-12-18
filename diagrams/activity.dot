@@ -1,0 +1,6 @@
+digraph G {
+ graph[rankdir=TB,bgcolor=white,label="Worker activity | K slots and cancellation",labelloc=t,fontsize=18,fontname="DejaVu Sans"];
+ node[shape=box,style="rounded,filled",fillcolor="#eaf1fa",fontname="DejaVu Sans"];edge[fontname="DejaVu Sans",fontsize=10];
+ a[label="Connect / HELLO K"];b[label="Timed event loop"];stop[shape=diamond,label="Stopping or\nconnection lost?"];reap[label="Drain waitpid WNOHANG\nmap PID to slot\nreap adopted children"];dead[label="Check deadlines\nkill whole expired group"];report[label="Wait until group disappears\nReport finished job chunks\nACK releases slot"];poll[label="POLL server"];kind[shape=diamond,label="Reply?"];run[label="run_job: setpgid, fork/exec\nrecord PID + deadline"];can[label="Latch CANCEL reason\nkill(-pgid, SIGKILL)"];idle[label="10ms tick; POLL every 50ms"];close[label="Kill all groups, reap\nbounded best-effort reports\nclose descriptors and exit",fillcolor="#ffe4d8"];
+ a->b->stop;stop->close[label="yes"];stop->reap[label="no"];reap->dead->report->poll->kind;kind->run[label="RUN / free"];kind->can[label="CANCEL"];kind->idle[label="IDLE"];run->idle;can->idle;idle->b[constraint=false];
+}
