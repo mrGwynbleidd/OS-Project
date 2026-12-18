@@ -1,3 +1,12 @@
+#include "storage.h"
+#include <dirent.h>
+#include <errno.h>
+#include <fcntl.h>
+#include <stdio.h>
+#include <string.h>
+#include <sys/stat.h>
+#include <unistd.h>
+
 static void output_path(char* p, size_t n, unsigned long long id) {
     snprintf(p, n, "out/T6-%llu.out", id);
 }

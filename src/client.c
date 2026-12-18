@@ -27,7 +27,7 @@ int main(int argc,char **argv) {
     }
     const char *verb = argv[3];
 
-    if (!strcmp(verb, "Submit")) {   // submit request
+    if (!strcmp(verb, "submit")) {   // submit request
         // argument count, command, timeout, priority
         if ((argc != 6 && argc != 7) || !valid_command(argv[4]) || int_arg (argv[5], 1, INT_MAX, &timeout) || (argc == 7 && int_arg(argv[6], 0, 9, &pri))) {
             return bad();
@@ -37,13 +37,13 @@ int main(int argc,char **argv) {
     else {
         // server commands
         const char *v=NULL;
-        if(!strcmp(verb, "Status")){
+        if(!strcmp(verb, "status")){
             v = "STATUS";
         }
-        if(!strcmp(verb, "Cancel")){
+        if(!strcmp(verb, "cancel")){
             v = "CANCEL";
         }
-        if(!strcmp(verb, "Fetch")){
+        if(!strcmp(verb, "fetch")){
             v = "FETCH";
         }
         if(!v || argc != 5 || !*argv[4] || strpbrk(argv[4], " \r\n") || strlen(argv[4]) > 100) {    // checking command
@@ -54,7 +54,7 @@ int main(int argc,char **argv) {
 
     int fd = connect_to(argv[1],port);  // connecting to server
     if(fd < 0){ // checking connection
-        fprintf(stderr, "Client: can't connect to %s:%s\n", argv[1], argv[2]);
+        fprintf(stderr, "client: cannot connect to %s:%s\n", argv[1], argv[2]);
         return 3;
     }
 
