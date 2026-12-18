@@ -1,8 +1,0 @@
-/server
-/worker
-/client
-*.o
-/jobs.log
-/out/
-/evidence/
-/docs/evidence/
