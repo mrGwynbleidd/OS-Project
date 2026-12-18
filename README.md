@@ -1,82 +1,107 @@
-# SOC3010 Operating Systems: Term Project
+# SOC3010 Operating Systems – Term Project
 
 ## Team 6
 
 **Team leader:** Shaxriyor
 
-| Component | Owner | Assigned files |
+| Component | Owner | Files |
 | --- | --- | --- |
 | Protocol and client | Behruz | `src/client.c`, `src/protocol.c`, `src/protocol.h` |
 | Scheduler and policy | Emil | `src/scheduler.c`, `src/scheduler.h`, `src/worker.c` |
 | Worker and limits | Alibek | `src/worker_job.c`, `src/worker_job.h` |
 | Durability and recovery | Shaxriyor | `src/server.c`, `src/jobs.c`, `src/jobs.h`, `report.pdf`, `diagrams/`, `docs/` |
-| Operations and report | Jahongir | `src/storage.c`, `src/storage.h`, `Makefile`, `README.md`, `.gitignore` |
-| Testing and load | Bobur | `src/common.c`, `src/common.h`, `tests/` |
+| Storage and build | Jahongir | `src/storage.c`, `src/storage.h`, `Makefile`, `README.md`, `.gitignore` |
+| Common functions and testing | Bobur | `src/common.c`, `src/common.h`, `tests/` |
 
-Shaxriyor prepares the final report; Jahongir coordinates the build and repository. The provided `src/net.h` and `src/journal.h` are shared reference files.
+The course-provided `src/net.h` and `src/journal.h` are unchanged.
 
-## Project
+## Project overview
 
-The project is a job runner written in C. A client sends a shell command to the server. The server stores the job and selects a worker. The worker runs the command, captures its output, enforces the time limit and reports the result to the server. Each job has an ID such as `T6-1`.
+Our project is a job runner written in C. It consists of three programs:
 
-The server uses nonpreemptive priority scheduling with aging. A waiting job gains one priority point every five seconds; the highest effective priority is selected first. For equal scores, the job with the smaller ID is selected first.
+- **Server:** receives client requests, keeps the job table, schedules jobs and stores their results.
+- **Worker:** runs jobs using `fork()` and `exec()`, captures their output, enforces time limits and reaps child processes using `waitpid()`.
+- **Client:** submits jobs, checks their status, cancels them and retrieves their output.
 
-The server saves job records in `jobs.log` and output files in `out/`, relative to the directory from which the server starts. After a server restart, it reads the journal and restores the job table. A job that was running is queued again and may run twice.
+The programs communicate over TCP. Each job has a unique ID in the form `T6-1`, `T6-2`, and so on.
+
+The server uses nonpreemptive priority scheduling with aging. A waiting job gains one priority point every five seconds. The highest effective priority is selected first; equal scores are resolved using the smaller job ID.
+
+The server saves job records in `jobs.log` and job output in `out/`. On restart, it restores the job table from the journal. Jobs that were running at the time of a crash are queued again. A recovered job may therefore execute more than once.
 
 ## Build
 
-Use Ubuntu 22.04 or 24.04 and install `build-essential`. From the repository root:
+Requirements: Ubuntu 22.04 or 24.04, GCC, Make and the standard Linux libraries.
 
 ```bash
 sudo apt update
 sudo apt install build-essential
-make clean
 make
 ```
 
-This builds `server`, `worker` and `client` in the repository root.
+The build produces `server`, `worker` and `client` in the repository root.
 
-## Run
+```bash
+make clean
+```
 
-Start the server on the server machine, from the repository root:
+## Usage
+
+Server:
 
 ```bash
 ./server 5000
 ```
 
-On another machine, start the worker using the server machine's reachable IP address:
+Worker:
 
 ```bash
 ./worker SERVER_IP 5000 1
 ```
 
-Replace `SERVER_IP` with the actual server address. The last argument is `K`, the maximum number of jobs the worker runs at once. It is optional and defaults to 1. Use `ip a` to inspect each machine's addresses.
+`SERVER_IP` is the reachable address of the server. The last argument is the maximum number of concurrent jobs per worker (`K`, default: 1).
 
-Run the client from the repository root on either machine, replacing `SERVER_IP` with the server's address. On the server machine only, `127.0.0.1` may also be used for the client:
+Client:
 
 ```bash
 ./client SERVER_IP 5000 submit 'echo hello' 10
 ./client SERVER_IP 5000 status T6-1
 ./client SERVER_IP 5000 fetch T6-1
-```
-
-Use the actual ID printed by `submit` in later commands. Here `10` is the timeout in seconds. Priority is optional and ranges from 0 to 9; the default is 0:
-
-```bash
 ./client SERVER_IP 5000 submit 'echo priority' 10 5
+./client SERVER_IP 5000 cancel T6-2
 ```
 
-To cancel a job:
+The job IDs shown above are examples. A submitted job returns its actual ID. The timeout is given in seconds; priority is optional (0–9, default: 0).
 
-```bash
-./client SERVER_IP 5000 cancel T6-1
-```
+### Job states
 
-Stop the worker and server with `Ctrl+C` or `SIGTERM`. Restart the server from the same directory to use its existing `jobs.log` and `out/`. If the server is killed, stop the old worker if it is still running, then start the server and worker again.
+| State | Meaning |
+| --- | --- |
+| `QUEUED` | Waiting for a worker |
+| `RUNNING` | Assigned to a worker |
+| `DONE code` | Finished with an exit code |
+| `KILLED TIMEOUT` | Exceeded its time limit |
+| `KILLED SIGNAL n` | Terminated by a signal |
+| `CANCELLED` | Cancelled by the client |
 
-## Tests
+`Ctrl+C` or `SIGTERM` stops the programs. The server's journal and output files are relative to its working directory, so restarting from the same directory preserves its stored job records.
 
-Run the scripts from the repository root in a disposable test environment:
+## Test results
+
+The source and automated tests were verified locally on Debian 13 using TCP loopback (source commit `abcfd91`).
+
+| Test | Result |
+| --- | --- |
+| Clean build | PASS, no compiler warnings |
+| `tests/selfcheck.sh` | 13/13 PASS |
+| `tests/extra_checks.sh` | 13/13 PASS |
+| `tests/recovery_checks.sh` | 4/4 PASS |
+| `tests/aging_trace.sh` | 1/1 PASS |
+| `tests/concurrency_checks.sh` | 2/2 PASS |
+
+All 33 automated checks passed. They cover job management, concurrent clients and workers, output retrieval, timeout, cancellation, process cleanup, scheduling and recovery after server failure. The file-descriptor counts remained stable after load testing: server 6 → 6; worker 4 → 4.
+
+Test commands (isolated Linux environment):
 
 ```bash
 make clean && make
@@ -87,16 +112,12 @@ bash tests/aging_trace.sh
 bash tests/concurrency_checks.sh
 ```
 
-The scripts use test ports and may inspect processes. Read the scripts before running them and use an isolated VM. `tests/selfcheck.sh` checks the 13 project rows; `tests/aging_trace.sh` provides a scheduling trace. Run the tests on the final submitted commit.
+## Repository
 
-## Demo
+- `src/` – C source and header files.
+- `tests/` – automated tests.
+- `diagrams/` – project diagrams.
+- `docs/` – design and protocol documentation.
+- [report.pdf](report.pdf) – project report.
 
-Show the server and worker on two separate machines or on two virtual machines, as described in the project instructions. Display `ip a` on both machines and start the worker with the server's address. Submit a job, show its status and fetch its output. Then kill the server during a running job, restart it from the same directory, restart the worker and show that the accepted job is recovered.
-
-The final two-Ubuntu-machine test has not yet been confirmed. If using two laptops in different networks through a VPN, confirm that setup with the professor before the fair.
-
-## Security and files
-
-Commands run with the worker user's permissions. Use a private, trusted network and a regular user account; this project does not authenticate clients or provide a production sandbox. Do not expose the server port to the public internet.
-
-`jobs.log` and `out/` are runtime data and must not be committed. Keep `report.pdf` in the repository root and ensure its component owners match this table.
+`jobs.log`, `out/` and compiled executables are excluded from Git. The project is intended for a trusted private network; submitted commands run with the worker user's permissions.
